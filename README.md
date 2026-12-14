@@ -37,7 +37,7 @@ How robust and stable are SHAP and LIME explanations under varying levels of cla
 
 | Class Distribution | Missingness by Discovery Method | Feature Collinearity |
 | :---: | :---: | :---: |
-| ![Class distribution](figures/fig_class.png) | ![Missingness heatmap](figures/fig_missing.png) | ![Spearman correlation](figures/fig_corr.png) |
+| ![Class distribution](fig_class%20-%20Copy.png) | ![Missingness heatmap](fig_missing.png) | ![Spearman correlation](fig_corr%20-%20Copy.png) |
 
 ---
 
@@ -69,7 +69,7 @@ How robust and stable are SHAP and LIME explanations under varying levels of cla
 
 | Noise / Seed Stability | Seed vs. Noise (LIME) |
 | :---: | :---: |
-| ![Noise stability](figures/fig_noise.png) | ![Seed vs noise](figures/fig_seed.png) |
+| ![Noise stability](fig_noise%20-%20Copy.png) | ![Seed vs noise](fig_seed.png) |
 
 ### 3. Class-Imbalance Ablation (XGBoost, 3-Fold Mean)
 
@@ -89,28 +89,48 @@ How robust and stable are SHAP and LIME explanations under varying levels of cla
 
 ```text
 exoplanet-xai-robustness/
-├── figures/          # fig_class.png, fig_missing.png, fig_corr.png, fig_noise.png, fig_seed.png
-├── notebooks/        # Training, SHAP/LIME stability, seed separation, and imbalance notebooks
-├── src/              # Pipelines, asymmetric noise injector, and stability metrics
-├── results/          # CSV summaries and experiment tables
-├── paper/            # LaTeX source, biographies, and compiled PDF
-├── requirements.txt
-└── README.md
+├── NASA.ipynb
+├── README.md
+├── LICENSE
+├── .gitignore
+├── fig_class - Copy.png
+├── fig_corr - Copy.png
+├── fig_missing.png
+├── fig_noise - Copy.png
+├── fig_seed.png
+├── image.png
+└── image-2 - Copy.png
+```
 
+---
+
+## Quick Start
+
+```bash
 git clone [https://github.com/ahmedngar/exoplanet-xai-robustness.git](https://github.com/ahmedngar/exoplanet-xai-robustness.git)
 cd exoplanet-xai-robustness
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+```
 
+1. Place the NASA Exoplanet Archive snapshot in your working directory (respecting archive terms).
+2. Open and run `NASA.ipynb` (in Jupyter or Google Colab) to reproduce Tables 3–7 and Figures 1–7.
+
+---
+
+## Limitations & Practical Guidance
+
+* **Proxy Target:** Labels reflect a rule-based habitability proxy rather than confirmed astrobiological habitability.
+* **Single-Run LIME Caution:** Prefer **SHAP** when explanations back scientific claims; treat single-run LIME attributions cautiously and report multi-seed agreement when used.
+* **Metric Caveat:** Zero-inflated SHAP attributions can inflate Spearman rank correlation via ties, so prioritize `Jaccard@5` and cosine similarity.
+
+---
+
+## Citation
+
+```bibtex
 @misc{alngeer2026xai_exoplanets,
   author  = {Alngeer, Ahmed Abdalnasr and Morgan, Mahmoud R.},
   title   = {Towards Trustworthy Scientific AI: Evaluating the Robustness of XAI Methods (SHAP \& LIME) on NASA Exoplanet Data},
   year    = {2026},
   note    = {Manuscript / Preprint}
 }
-
-
-
-
-
+```
