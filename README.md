@@ -1,6 +1,6 @@
 # Towards Trustworthy Scientific AI: Evaluating the Robustness of XAI Methods (SHAP & LIME) on NASA Exoplanet Data
 
-[![Domain](https://img.shields.io/badge/Domain-Explainable%20AI%20%7C%20Exoplanets-1f6feb)](#overview)
+[![Domain](https://img.shields.io/badge/Domain-Explainable%20AI%20%7C%20Exoplanets-1f6feb)](#1-overview--research-gap)
 [![Dataset](https://img.shields.io/badge/Dataset-NASA%20Exoplanet%20Archive-d97706)](#3-dataset--exploratory-analysis)
 [![Validation](https://img.shields.io/badge/Validation-5--Fold%20Host--Star%20Grouped-16a34a)](#4-methodology--experimental-setup)
 [![License](https://img.shields.io/badge/License-MIT-6b7280)](LICENSE)
@@ -17,7 +17,7 @@
 1. [Overview & Research Gap](#1-overview--research-gap)
 2. [Key Findings at a Glance](#2-key-findings-at-a-glance)
 3. [Dataset & Exploratory Analysis](#3-dataset--exploratory-analysis)
-4. [Methodology & Experimental Setup](#4-methodology--experimental-setup)
+4. [Methodology, Formulations & Experimental Setup](#4-methodology-formulations--experimental-setup)
 5. [Results & Visual Evidence](#5-results--visual-evidence)
 6. [Discussion & Practical Implications](#6-discussion--practical-implications)
 7. [Limitations & Future Work](#7-limitations--future-work)
@@ -28,12 +28,12 @@
 
 ## 1. Overview & Research Gap
 
-Machine-learning models achieve strong predictive accuracy on astronomical catalogues, yet post-hoc explanation methods such as **SHAP** (Shapley values) and **LIME** (local weighted linear surrogates) are frequently used to justify scientific conclusions without auditing whether the explanations themselves are reliable.
+Machine-learning models achieve strong predictive accuracy on astronomical catalogues, yet post-hoc explanation methods such as **SHAP** (Shapley values) and **LIME** (local weighted linear surrogates) are frequently used to justify scientific conclusions without auditing whether the explanations themselves are reliable. If a feature ranking shifts under realistic measurement perturbations or random re-sampling, it offers weak evidence about the underlying astrophysics.
 
 Exoplanet catalogues present a demanding stress test for explanation trust:
 * **Asymmetric uncertainties:** Published measurements carry directional error bounds (`*err1`, `*err2`) rather than symmetric Gaussian noise.
-* **Structured missingness:** Missing values follow discovery physics (e.g., transit/radial velocity vs. microlensing or imaging).
-* **Physical coupling & collinearity:** Orbital period and semi-major axis, stellar mass/radius/temperature, and apparent magnitudes are strongly coupled, allowing related features to swap ranks under minor perturbations.
+* **Structured missingness:** Missing values follow discovery physics (e.g., transit and radial velocity are far more complete than microlensing or imaging).
+* **Physical coupling & collinearity:** Orbital period and semi-major axis (Kepler's third law), stellar mass/radius/temperature, and apparent magnitudes are strongly coupled, allowing related features to swap ranks under minor perturbations.
 * **Severe class imbalance:** Only **7.6%** of labelled planets fall into the habitable proxy class, making raw accuracy misleading.
 
 ### Core Contributions
@@ -55,9 +55,9 @@ Exoplanet catalogues present a demanding stress test for explanation trust:
 
 ## 3. Dataset & Exploratory Analysis
 
-* **Source & Cleaning:** Snapshot from the **NASA Exoplanet Archive** (downloaded **June 20, 2026**), containing **6,366 confirmed planets** and **84 columns**. Ten redundant or non-physical columns were removed (coordinates, duplicate Jupiter-unit columns, discovery metadata, sparse text columns). The 36 uncertainty columns (`*err1`, `*err2`) and 14 limit flags (`*lim`) were reserved exclusively for noise calibration.
-* **Habitability Proxy Target:** Planets are labelled habitable if insolation flux lies in `[0.25, 2.2] S_⊕` or equilibrium temperature lies in `[180, 310] K`. Dropping **528** unlabelled planets leaves **5,838 planets** (**445 habitable / 7.6%**, **5,393 non-habitable / 92.4%**). Both `pl_insol` and `pl_eqt` are excluded from model inputs to prevent target leakage.
-* **Data Nuances:** Derived masses (`pl_bmasse` estimated via mass–radius relations or `M sin i`), **46** imaged planets with zero-rounded `pl_insol`, **58** controversial-flag planets retained as features, and incomplete published error bounds (imputing missing uncertainties with training-set median relative error).
+* **Source & Cleaning:** Snapshot from the **NASA Exoplanet Archive** (downloaded **June 20, 2026**), containing **6,366 confirmed planets** and **84 columns**. Ten redundant or non-physical columns were removed (sky coordinates, duplicate Jupiter-unit radius/mass, discovery metadata, sparse text columns). The 36 uncertainty columns (`*err1`, `*err2`) and 14 limit flags (`*lim`) were reserved exclusively for noise calibration.
+* **Habitability Proxy Target:** Planets are labelled habitable if insolation flux lies in $[0.25, 2.2]\,S_{\oplus}$ or equilibrium temperature lies in $[180, 310]\,\text{K}$. Dropping **528** unlabelled planets leaves **5,838 planets** (**445 habitable / 7.6%**, **5,393 non-habitable / 92.4%**). Both `pl_insol` and `pl_eqt` are excluded from model inputs to prevent target leakage.
+* **Data Nuances:** Derived masses (`pl_bmasse` estimated via mass–radius relations or $M \sin i$), **46** imaged planets with zero-rounded `pl_insol`, **58** controversial-flag planets retained as features, and incomplete published error bounds (e.g., ~70% missing eccentricity, ~51% missing mass; imputed using training-set median relative error).
 
 ### Figure 1: Class Distribution (5,838 Labelled Planets)
 <img src="fig_class%20-%20Copy.png" alt="Class distribution" width="75%">
@@ -70,14 +70,16 @@ Exoplanet catalogues present a demanding stress test for explanation trust:
 
 ---
 
-## 4. Methodology & Experimental Setup
+## 4. Methodology, Formulations & Experimental Setup
 
+### 4.1 Splits, Preprocessing & Class Weighting
 * **Leakage-Safe Splits:** **5-fold `StratifiedGroupKFold`** grouped by **host star** (~4,670 train / ~1,168 test planets per fold) so planets from the same system never span train and test sets.
 * **Preprocessing (Fitted Per Fold Only):** Median imputation + `StandardScaler` for numeric features; most-frequent imputation + One-Hot encoding for categorical features (20 input features across planet, host-star, system, and discovery-method groups).
-* **Asymmetric Noise Injection:** Perturbs **14 numeric features** using directional catalogue bounds (`e+` for `z ≥ 0`, `e-` for `z < 0`) across scales `s ∈ {0.5, 1, 2, 4}`, clipped at `ρ = 0.5` of `|x_ij|` to prevent implausible values.
-* **Seed-vs-Noise Separation:** For each of **50 test planets per fold**, compares:
-  * **A vs. B** (clean vs. noisy input at LIME seed `42`) → **noise effect**
-  * **A vs. C** (clean input at seed `42` vs. seed `101`) → **intrinsic sampling/seed effect**
+* **Inverse-Frequency Class Weights:** For Logistic Regression and Random Forest:
+
+$$w_c = \frac{n}{2 n_c}$$
+
+For XGBoost, `scale_pos_weight` is set to $n_- / n_+$.
 
 | Component | Configuration |
 | :--- | :--- |
@@ -87,6 +89,43 @@ Exoplanet catalogues present a demanding stress test for explanation trust:
 | **SHAP** | Exact `LinearExplainer` (LR) and `TreeExplainer` (RF, XGB) |
 | **LIME** | Tabular explainer, 1,000 samples/explanation, one-hot features marked categorical, seeds `42` & `101` |
 | **Stability Metrics** | `Jaccard@5` (top-5 membership), `Cosine Similarity` (vector direction), `Spearman ρ` (rank correlation) |
+
+### 4.2 Explanation Formulations
+* **SHAP:** For the set $F$ of $d$ preprocessed features, the Shapley attribution of feature $j$ is:
+
+$$\phi_j = \sum_{S \subseteq F \setminus \{j\}} \frac{\vert{}S\vert{}!\,(d - \vert{}S\vert{} - 1)!}{d!} \left[ f(S \cup \{j\}) - f(S) \right]$$
+
+* **LIME:** Fits a local weighted linear surrogate $g$ around instance $x$ using proximity kernel $\pi_x$ and complexity penalty $\Omega(g)$:
+
+$$\arg\min_{g}\; \mathcal{L}(f, g, \pi_x) + \Omega(g)$$
+
+### 4.3 Asymmetric Catalogue-Calibrated Noise
+Perturbs **14 numeric features** across scales $s \in \{0.5, 1, 2, 4\}$ by drawing $z \sim \mathcal{N}(0, 1)$ and clipping at $\rho = 0.5$:
+
+$$\tilde{x}_{ij} = x_{ij} + \operatorname{clip}\!\left(s\,z\,\sigma_{ij},\; -\rho\vert{}x_{ij}\vert{},\; \rho\vert{}x_{ij}\vert{}\right), \qquad \sigma_{ij} = \begin{cases} e_{ij}^{+}, & z \ge 0, \\ e_{ij}^{-}, & z < 0 \end{cases}$$
+
+When published uncertainties $(e_{ij}^{+}, e_{ij}^{-})$ are unavailable, $\sigma_{ij} = r_j \vert{}x_{ij}\vert{}$, where $r_j$ is the training-set median relative uncertainty of feature $j$. Categorical features are not perturbed.
+
+### 4.4 Seed-vs-Noise Separation
+For each of **50 test planets per fold**, three explanations are compared:
+* **A vs. B** (clean input at LIME seed `42` vs. noisy input at seed `42`) → **catalogue noise effect**
+* **A vs. C** (clean input at seed `42` vs. clean input at seed `101`) → **intrinsic LIME sampling/seed effect**
+
+### 4.5 Stability Metrics
+Given two attribution vectors $v^{(1)}, v^{(2)} \in \mathbb{R}^d$ and top-5 index sets $T_5(v)$ by $\vert{}v_j\vert{}$:
+
+$$\operatorname{Jaccard@5} = \frac{\vert{}T_5(v^{(1)}) \cap T_5(v^{(2)})\vert{}}{\vert{}T_5(v^{(1)}) \cup T_5(v^{(2)})\vert{}}$$
+
+$$\rho = \operatorname{Spearman}\!\left(\vert{}v^{(1)}\vert{},\, \vert{}v^{(2)}\vert{}\right)$$
+
+$$\cos = \frac{v^{(1)} \cdot v^{(2)}}{\Vert{}v^{(1)}\Vert{}_2\,\Vert{}v^{(2)}\Vert{}_2 + \epsilon}, \qquad \epsilon = 10^{-12}$$
+
+### 4.6 Class-Imbalance Undersampling Formula
+To reach positive training fraction $\pi \in \{20\%, 35\%, 50\%\}$ while retaining all positives:
+
+$$n_- = n_+ \frac{1 - \pi}{\pi}$$
+
+Each ratio is paired with a **size-matched control** at the natural **7.6%** positive rate (evaluated over 3 splits, 40 test planets/split, `1×` noise).
 
 ---
 
@@ -149,7 +188,7 @@ Exoplanet catalogues present a demanding stress test for explanation trust:
 
 ## 7. Limitations & Future Work
 
-* **Limitations:** Rule-based habitability proxy (not astrobiological confirmation); incomplete published errors (e.g., ~70% missing eccentricity, ~51% missing mass); clipping at `ρ = 0.5`; smaller sample sizes in the imbalance ablation (`3` folds × `40` planets) without formal hypothesis tests; zero-inflated SHAP ties can inflate Spearman rank correlation.
+* **Limitations:** Rule-based habitability proxy (not astrobiological confirmation); incomplete published errors (e.g., ~70% missing eccentricity, ~51% missing mass); clipping at $\rho = 0.5$; smaller sample sizes in the imbalance ablation (`3` folds × `40` planets) without formal hypothesis tests; zero-inflated SHAP ties can inflate Spearman rank correlation.
 * **Future Work:** Feature-correlated noise injection, stabilized LIME variants/kernel tuning, cross-catalogue validation with expert labels, and neural/foundation-model benchmarks.
 
 ---
@@ -169,3 +208,25 @@ exoplanet-xai-robustness/
 ├── fig_seed.png
 ├── image.png
 └── image-2 - Copy.png
+```
+
+```bash
+git clone [https://github.com/ahmedngar/exoplanet-xai-robustness.git](https://github.com/ahmedngar/exoplanet-xai-robustness.git)
+cd exoplanet-xai-robustness
+```
+
+1. Place the NASA Exoplanet Archive snapshot in your working directory (respecting archive terms).
+2. Open and run `NASA.ipynb` (in Jupyter or Google Colab) to reproduce Tables 3–7 and Figures 1–7.
+
+---
+
+## 9. Citation
+
+```bibtex
+@misc{alngeer2026xai_exoplanets,
+  author  = {Alngeer, Ahmed Abdalnasr and Morgan, Mahmoud R.},
+  title   = {Towards Trustworthy Scientific AI: Evaluating the Robustness of XAI Methods (SHAP \& LIME) on NASA Exoplanet Data},
+  year    = {2026},
+  note    = {Manuscript / Preprint}
+}
+```
