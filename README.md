@@ -2,7 +2,7 @@
 
 [![Domain](https://img.shields.io/badge/Domain-Explainable%20AI%20%7C%20Exoplanets-1f6feb)](#1-overview--research-gap)
 [![Dataset](https://img.shields.io/badge/Dataset-NASA%20Exoplanet%20Archive-d97706)](#3-dataset--exploratory-analysis)
-[![Validation](https://img.shields.io/badge/Validation-5--Fold%20Host--Star%20Grouped-16a34a)](#4-methodology--experimental-setup)
+[![Validation](https://img.shields.io/badge/Validation-5--Fold%20Host--Star%20Grouped-16a34a)](#4-methodology-formulations--experimental-setup)
 [![License](https://img.shields.io/badge/License-MIT-6b7280)](LICENSE)
 
 > **Empirical benchmark of SHAP and LIME explanation stability on habitability-proxy exoplanet classification using the NASA Exoplanet Archive (snapshot: June 20, 2026).** Separates asymmetric catalogue measurement noise from LIME's intrinsic sampling variance, model complexity, and class imbalance.
@@ -121,7 +121,7 @@ $$\rho = \text{Spearman}\!\left(\vert{}v^{(1)}\vert{},\, \vert{}v^{(2)}\vert{}\r
 $$\cos = \frac{v^{(1)} \cdot v^{(2)}}{\Vert{}v^{(1)}\Vert{}_2\,\Vert{}v^{(2)}\Vert{}_2 + \epsilon}, \qquad \epsilon = 10^{-12}$$
 
 ### 4.6 Class-Imbalance Undersampling Formula
-To reach positive training fraction $\pi \in \{20\%, 35\%, 50\%\}$ while retaining all positives:
+To reach positive training fraction $\pi$ in **20%, 35%, 50%** while retaining all positives:
 
 $$n_- = n_+ \frac{1 - \pi}{\pi}$$
 
