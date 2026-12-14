@@ -196,8 +196,19 @@ Each ratio is paired with a **size-matched control** at the natural **7.6%** pos
 ## 8. Repository Structure & Quick Start
 
 ```text
-exoplanet-xai-robustness/
+Exoplanet-XAI-Robustness/
 ├── NASA.ipynb
+├── app2.py
+├── NASA Exoplanet.xlsx
+├── clean_data.csv
+├── cv_imbalance_results.csv
+├── cv_noise_results.csv
+├── errors.csv
+├── limits.csv
+├── noise_curve.csv
+├── test_idx.csv
+├── train_idx.csv
+├── exoplanet_xai_bundle.joblib
 ├── README.md
 ├── LICENSE
 ├── .gitignore
@@ -211,12 +222,12 @@ exoplanet-xai-robustness/
 ```
 
 ```bash
-git clone [https://github.com/ahmedngar/exoplanet-xai-robustness.git](https://github.com/ahmedngar/exoplanet-xai-robustness.git)
-cd exoplanet-xai-robustness
+git clone [https://github.com/ahmedngar/Exoplanet-XAI-Robustness.git](https://github.com/ahmedngar/Exoplanet-XAI-Robustness.git)
+cd Exoplanet-XAI-Robustness
 ```
 
-1. Place the NASA Exoplanet Archive snapshot in your working directory (respecting archive terms).
-2. Open and run `NASA.ipynb` (in Jupyter or Google Colab) to reproduce Tables 3–7 and Figures 1–7.
+1. Open and run `NASA.ipynb` (in Jupyter or Google Colab) to reproduce Tables 3–7 and Figures 1–7 using the bundled data and split artifacts.
+2. Run `app2.py` to launch the interactive application backed by `exoplanet_xai_bundle.joblib`.
 
 ---
 
