@@ -9,7 +9,7 @@
 
 **Authors:**  
 * **Ahmed Abdalnasr Alngeer** — Business Information Systems (Fourth Year), HICIT, El-Shorouk Academy, Cairo, Egypt (`ahmedalngar797@gmail.com`)  
-* **Dr. Mahmoud R. Morgan** — Department of Computer Science, HICIT, El-Shorouk Academy, Cairo, Egypt (`dr.mahmoud.rehan@sha.edu.eg`)
+* **Dr. Mahmoud Rehan Morgan** — Department of Computer Science, HICIT, El-Shorouk Academy, Cairo, Egypt (`dr.mahmoud.rehan@sha.edu.eg`)
 
 ---
 
@@ -102,7 +102,7 @@ $$\arg\min_{g}\; \mathcal{L}(f, g, \pi_x) + \Omega(g)$$
 ### 4.3 Asymmetric Catalogue-Calibrated Noise
 Perturbs **14 numeric features** across scales $s \in \{0.5, 1, 2, 4\}$ by drawing $z \sim \mathcal{N}(0, 1)$ and clipping at $\rho = 0.5$:
 
-$$\tilde{x}_{ij} = x_{ij} + \operatorname{clip}\!\left(s\,z\,\sigma_{ij},\; -\rho\vert{}x_{ij}\vert{},\; \rho\vert{}x_{ij}\vert{}\right), \qquad \sigma_{ij} = \begin{cases} e_{ij}^{+}, & z \ge 0, \\ e_{ij}^{-}, & z < 0 \end{cases}$$
+$$\tilde{x}_{ij} = x_{ij} + \text{clip}\!\left(s\,z\,\sigma_{ij},\; -\rho\vert{}x_{ij}\vert{},\; \rho\vert{}x_{ij}\vert{}\right), \qquad \sigma_{ij} = \begin{cases} e_{ij}^{+}, & z \ge 0, \\ e_{ij}^{-}, & z < 0 \end{cases}$$
 
 When published uncertainties $(e_{ij}^{+}, e_{ij}^{-})$ are unavailable, $\sigma_{ij} = r_j \vert{}x_{ij}\vert{}$, where $r_j$ is the training-set median relative uncertainty of feature $j$. Categorical features are not perturbed.
 
@@ -114,9 +114,9 @@ For each of **50 test planets per fold**, three explanations are compared:
 ### 4.5 Stability Metrics
 Given two attribution vectors $v^{(1)}, v^{(2)} \in \mathbb{R}^d$ and top-5 index sets $T_5(v)$ by $\vert{}v_j\vert{}$:
 
-$$\operatorname{Jaccard@5} = \frac{\vert{}T_5(v^{(1)}) \cap T_5(v^{(2)})\vert{}}{\vert{}T_5(v^{(1)}) \cup T_5(v^{(2)})\vert{}}$$
+$$\text{Jaccard@5} = \frac{\vert{}T_5(v^{(1)}) \cap T_5(v^{(2)})\vert{}}{\vert{}T_5(v^{(1)}) \cup T_5(v^{(2)})\vert{}}$$
 
-$$\rho = \operatorname{Spearman}\!\left(\vert{}v^{(1)}\vert{},\, \vert{}v^{(2)}\vert{}\right)$$
+$$\rho = \text{Spearman}\!\left(\vert{}v^{(1)}\vert{},\, \vert{}v^{(2)}\vert{}\right)$$
 
 $$\cos = \frac{v^{(1)} \cdot v^{(2)}}{\Vert{}v^{(1)}\Vert{}_2\,\Vert{}v^{(2)}\Vert{}_2 + \epsilon}, \qquad \epsilon = 10^{-12}$$
 
@@ -224,7 +224,7 @@ cd exoplanet-xai-robustness
 
 ```bibtex
 @misc{alngeer2026xai_exoplanets,
-  author  = {Alngeer, Ahmed Abdalnasr and Morgan, Mahmoud R.},
+  author  = {Alngeer, Ahmed Abdalnasr and Mahmoud Rehan Morgan},
   title   = {Towards Trustworthy Scientific AI: Evaluating the Robustness of XAI Methods (SHAP \& LIME) on NASA Exoplanet Data},
   year    = {2026},
   note    = {Manuscript / Preprint}
