@@ -1,77 +1,131 @@
 # Towards Trustworthy Scientific AI: Evaluating the Robustness of XAI Methods (SHAP & LIME) on NASA Exoplanet Data
 
 [![Domain](https://img.shields.io/badge/Domain-Explainable%20AI%20%7C%20Exoplanets-1f6feb)](#overview)
-[![Dataset](https://img.shields.io/badge/Dataset-NASA%20Exoplanet%20Archive-d97706)](#dataset)
-[![Validation](https://img.shields.io/badge/Validation-5--Fold%20Host--Star%20Grouped-16a34a)](#methodology)
+[![Dataset](https://img.shields.io/badge/Dataset-NASA%20Exoplanet%20Archive-d97706)](#3-dataset--exploratory-analysis)
+[![Validation](https://img.shields.io/badge/Validation-5--Fold%20Host--Star%20Grouped-16a34a)](#4-methodology--experimental-setup)
 [![License](https://img.shields.io/badge/License-MIT-6b7280)](LICENSE)
 
-> Empirical benchmark of **SHAP** and **LIME** explanation stability on habitability-proxy exoplanet classification using the **NASA Exoplanet Archive** (snapshot: June 20, 2026), separating asymmetric catalogue measurement noise from LIME's intrinsic sampling variance, model complexity, and class imbalance.
+> **Empirical benchmark of SHAP and LIME explanation stability on habitability-proxy exoplanet classification using the NASA Exoplanet Archive (snapshot: June 20, 2026).** Separates asymmetric catalogue measurement noise from LIME's intrinsic sampling variance, model complexity, and class imbalance.
 
-**Authors:** Ahmed Abdalnasr Alngeer · Dr. Mahmoud R. Morgan — HICIT, El-Shorouk Academy, Cairo, Egypt
-
----
-
-## Overview
-
-Post-hoc explanations are routinely used to justify scientific ML predictions, yet their reliability under real observational uncertainties is rarely audited. This repository evaluates **SHAP** (`LinearExplainer`, `TreeExplainer`) and **LIME** (`LimeTabularExplainer`) across **Logistic Regression**, **Random Forest**, and **XGBoost** using **5-fold host-star-grouped splits** (`StratifiedGroupKFold`) to prevent system-level leakage.
-
-### Core Research Question
-How robust and stable are SHAP and LIME explanations under varying levels of class imbalance, asymmetric catalogue noise, and nonlinear feature interactions in exoplanet candidate classification?
+**Authors:**  
+* **Ahmed Abdalnasr Alngeer** — Business Information Systems (Fourth Year), HICIT, El-Shorouk Academy, Cairo, Egypt (`ahmedalngar797@gmail.com`)  
+* **Dr. Mahmoud R. Morgan** — Department of Computer Science, HICIT, El-Shorouk Academy, Cairo, Egypt (`dr.mahmoud.rehan@sha.edu.eg`)
 
 ---
 
-## Key Findings
-
-* **Predictive Performance:** **XGBoost** leads (**0.902 ± 0.019 F1-Macro**, **0.897 ± 0.042 PR-AUC**), followed by **Random Forest** (**0.889 ± 0.022**, **0.868 ± 0.051**), while **Logistic Regression** lags (**0.616 ± 0.016**, **0.282 ± 0.023**), reflecting non-linear separability.
-* **SHAP Under Catalogue Noise:** Direction stays highly aligned even at **4×** asymmetric error (**cosine > 0.94** across all models), though top-5 feature membership degrades for tree ensembles (XGBoost `Jaccard@5` from **0.918** at `0.5×` to **0.751** at `4×`).
-* **LIME's Intrinsic Variance Dominates:** Changing LIME's random seed alone (42 vs. 101) drops top-5 overlap to **0.300–0.318** for tree models—worse than **4×** catalogue noise—with XGBoost seed-to-seed cosine around **0.352**.
-* **Complexity vs. Stability:** Simpler models yield more stable explanations than tree ensembles, so higher predictive accuracy does not guarantee attribution stability.
-* **Class Imbalance & Size-Matched Control:** Undersampling to **20%**, **35%**, and **50%** positives hurts performance mainly via **training-set shrinkage**; at equal training size, balanced training raises **PR-AUC**, leaves SHAP stability essentially unchanged, and improves LIME stability modestly.
-
----
-
-## Dataset & Exploratory Analysis
-
-* **Snapshot & Filtering:** 6,366 confirmed planets (84 columns) from the NASA Exoplanet Archive (June 20, 2026); 10 redundant/non-physical columns dropped, leaving **5,838 labelled planets** (**445 habitable, 7.6%**; rule-based proxy from insolation `[0.25, 2.2] S_⊕` or equilibrium temperature `[180, 310] K`, excluding `pl_insol` and `pl_eqt` from inputs).
-* **Perturbed Features:** 14 numeric features perturbed using asymmetric bounds (`*err1`, `*err2`, clipped at `ρ = 0.5`), with fallback to training-set median relative uncertainty when published errors are missing.
-
-| Class Distribution | Missingness by Discovery Method | Feature Collinearity |
-| :---: | :---: | :---: |
-| ![Class distribution](fig_class%20-%20Copy.png) | ![Missingness heatmap](fig_missing.png) | ![Spearman correlation](fig_corr%20-%20Copy.png) |
+## Table of Contents
+1. [Overview & Research Gap](#1-overview--research-gap)
+2. [Key Findings at a Glance](#2-key-findings-at-a-glance)
+3. [Dataset & Exploratory Analysis](#3-dataset--exploratory-analysis)
+4. [Methodology & Experimental Setup](#4-methodology--experimental-setup)
+5. [Results & Visual Evidence](#5-results--visual-evidence)
+6. [Discussion & Practical Implications](#6-discussion--practical-implications)
+7. [Limitations & Future Work](#7-limitations--future-work)
+8. [Repository Structure & Quick Start](#8-repository-structure--quick-start)
+9. [Citation](#9-citation)
 
 ---
 
-## Methodology & Experimental Setup
+## 1. Overview & Research Gap
+
+Machine-learning models achieve strong predictive accuracy on astronomical catalogues, yet post-hoc explanation methods such as **SHAP** (Shapley values) and **LIME** (local weighted linear surrogates) are frequently used to justify scientific conclusions without auditing whether the explanations themselves are reliable.
+
+Exoplanet catalogues present a demanding stress test for explanation trust:
+* **Asymmetric uncertainties:** Published measurements carry directional error bounds (`*err1`, `*err2`) rather than symmetric Gaussian noise.
+* **Structured missingness:** Missing values follow discovery physics (e.g., transit/radial velocity vs. microlensing or imaging).
+* **Physical coupling & collinearity:** Orbital period and semi-major axis, stellar mass/radius/temperature, and apparent magnitudes are strongly coupled, allowing related features to swap ranks under minor perturbations.
+* **Severe class imbalance:** Only **7.6%** of labelled planets fall into the habitable proxy class, making raw accuracy misleading.
+
+### Core Contributions
+1. Benchmarks **SHAP** and **LIME** stability under input noise calibrated to **asymmetric catalogue measurement errors** (`0.5×` to `4×`) rather than generic synthetic noise.
+2. Separates LIME's **input-noise sensitivity** from its **internal sampling randomness** by comparing seed changes (`42` vs. `101`) against perturbed inputs.
+3. Compares three model families of increasing complexity (**Logistic Regression**, **Random Forest**, **XGBoost**) and multiple positive-class training ratios with a **size-matched control** to isolate class-ratio effects from training-set size.
+
+---
+
+## 2. Key Findings at a Glance
+
+* **Predictive Performance:** **XGBoost** achieves the highest discrimination (**0.902 ± 0.019 F1-Macro**, **0.897 ± 0.042 PR-AUC**), closely followed by **Random Forest** (**0.889 ± 0.022**, **0.868 ± 0.051**). **Logistic Regression** underperforms (**0.616 ± 0.016**, **0.282 ± 0.023**), confirming non-linear decision boundaries.
+* **SHAP Under Catalogue Noise:** Vector direction stays highly consistent even at **4×** asymmetric error (**cosine ≥ 0.949** across all models), though top-5 feature membership degrades for tree ensembles (XGBoost `Jaccard@5` drops from **0.918** at `0.5×` to **0.751** at `4×`).
+* **LIME's Intrinsic Variance Dominates:** Changing LIME's random seed alone lowers top-5 overlap to **0.300–0.318** for tree models—worse than **4×** catalogue noise (`0.487–0.604`)—with XGBoost seed-to-seed cosine at **0.352**.
+* **Complexity vs. Stability:** Simpler models produce more stable explanations than tree ensembles; higher predictive accuracy does **not** guarantee explanation stability.
+* **Class Imbalance & Size-Matched Control:** Undersampling to **20%**, **35%**, and **50%** positives lowers performance mainly due to **training-set shrinkage**. At equal training size, balanced training improves **PR-AUC**, leaves SHAP stability largely unchanged, and modestly improves LIME stability.
+
+---
+
+## 3. Dataset & Exploratory Analysis
+
+* **Source & Cleaning:** Snapshot from the **NASA Exoplanet Archive** (downloaded **June 20, 2026**), containing **6,366 confirmed planets** and **84 columns**. Ten redundant or non-physical columns were removed (coordinates, duplicate Jupiter-unit columns, discovery metadata, sparse text columns). The 36 uncertainty columns (`*err1`, `*err2`) and 14 limit flags (`*lim`) were reserved exclusively for noise calibration.
+* **Habitability Proxy Target:** Planets are labelled habitable if insolation flux lies in `[0.25, 2.2] S_⊕` or equilibrium temperature lies in `[180, 310] K`. Dropping **528** unlabelled planets leaves **5,838 planets** (**445 habitable / 7.6%**, **5,393 non-habitable / 92.4%**). Both `pl_insol` and `pl_eqt` are excluded from model inputs to prevent target leakage.
+* **Data Nuances:** Derived masses (`pl_bmasse` estimated via mass–radius relations or `M sin i`), **46** imaged planets with zero-rounded `pl_insol`, **58** controversial-flag planets retained as features, and incomplete published error bounds (imputing missing uncertainties with training-set median relative error).
+
+### Figure 1: Class Distribution (5,838 Labelled Planets)
+<img src="fig_class%20-%20Copy.png" alt="Class distribution" width="75%">
+
+### Figure 2: Missingness by Discovery Method (All 6,366 Planets)
+<img src="fig_missing.png" alt="Missingness heatmap" width="95%">
+
+### Figure 3: Spearman Feature Correlation Matrix
+<img src="fig_corr%20-%20Copy.png" alt="Spearman correlation" width="85%">
+
+---
+
+## 4. Methodology & Experimental Setup
+
+* **Leakage-Safe Splits:** **5-fold `StratifiedGroupKFold`** grouped by **host star** (~4,670 train / ~1,168 test planets per fold) so planets from the same system never span train and test sets.
+* **Preprocessing (Fitted Per Fold Only):** Median imputation + `StandardScaler` for numeric features; most-frequent imputation + One-Hot encoding for categorical features (20 input features across planet, host-star, system, and discovery-method groups).
+* **Asymmetric Noise Injection:** Perturbs **14 numeric features** using directional catalogue bounds (`e+` for `z ≥ 0`, `e-` for `z < 0`) across scales `s ∈ {0.5, 1, 2, 4}`, clipped at `ρ = 0.5` of `|x_ij|` to prevent implausible values.
+* **Seed-vs-Noise Separation:** For each of **50 test planets per fold**, compares:
+  * **A vs. B** (clean vs. noisy input at LIME seed `42`) → **noise effect**
+  * **A vs. C** (clean input at seed `42` vs. seed `101`) → **intrinsic sampling/seed effect**
 
 | Component | Configuration |
 | :--- | :--- |
-| **Splits** | 5-fold `StratifiedGroupKFold` grouped by host star (~4,670 train / ~1,168 test per fold) |
-| **Preprocessing** | Median + `StandardScaler` (numeric); most-frequent + One-Hot (categorical, fitted per fold) |
-| **Models** | Logistic Regression (`max_iter=1000`, balanced), Random Forest (200 trees, balanced), XGBoost (200 trees, `lr=0.05`, `max_depth=5`, `scale_pos_weight`) |
-| **Explainers** | SHAP (`LinearExplainer` / `TreeExplainer`); LIME (`LimeTabularExplainer`, 1,000 samples, seeds `42` & `101`) |
-| **Noise Scales** | `0.5×`, `1×`, `2×`, `4×` asymmetric catalogue errors (50 test planets/fold) |
-| **Imbalance Ablation** | Undersampling (`20%`, `35%`, `50%`) vs. size-matched `7.6%` controls (3 folds, 40 test planets/fold, `1×` noise) |
-| **Metrics** | `F1-Macro`, `PR-AUC`, `Jaccard@5`, `Cosine Similarity`, `Spearman Correlation` |
+| **Logistic Regression** | `max_iter=1000`, balanced class weights |
+| **Random Forest** | 200 trees, balanced class weights |
+| **XGBoost** | 200 trees, `learning_rate=0.05`, `max_depth=5`, `scale_pos_weight = n_- / n_+` |
+| **SHAP** | Exact `LinearExplainer` (LR) and `TreeExplainer` (RF, XGB) |
+| **LIME** | Tabular explainer, 1,000 samples/explanation, one-hot features marked categorical, seeds `42` & `101` |
+| **Stability Metrics** | `Jaccard@5` (top-5 membership), `Cosine Similarity` (vector direction), `Spearman ρ` (rank correlation) |
 
 ---
 
-## Results & Visual Evidence
+## 5. Results & Visual Evidence
 
-### 1. Predictive Performance (5-Fold Mean ± SD)
+### 5.1 Predictive Performance (5-Fold Mean ± SD)
 
-| Model | F1-Macro | PR-AUC |
+| Model | F1-Macro | PR-AUC | Takeaway |
+| :--- | :---: | :---: | :--- |
+| Logistic Regression | 0.616 ± 0.016 | 0.282 ± 0.023 | Insufficient for non-linear habitability proxy |
+| Random Forest | 0.889 ± 0.022 | 0.868 ± 0.051 | Strong ensemble performance |
+| **XGBoost** | **0.902 ± 0.019** | **0.897 ± 0.042** | Best overall ranking and macro balance |
+
+### 5.2 Robustness to Catalogue Noise (Tables 4 & 5)
+
+| Model | Method | Jaccard@5 (`0.5× / 1× / 2× / 4×`) | Cosine (`0.5× / 1× / 2× / 4×`) |
+| :--- | :--- | :---: | :---: |
+| Logistic Regression | SHAP | 0.955 / 0.933 / 0.894 / 0.842 | 0.998 / 0.995 / 0.987 / 0.968 |
+| Logistic Regression | LIME | 0.834 / 0.814 / 0.826 / 0.801 | 0.975 / 0.972 / 0.965 / 0.952 |
+| Random Forest | SHAP | 0.914 / 0.862 / 0.808 / 0.736 | 0.994 / 0.988 / 0.974 / 0.952 |
+| Random Forest | LIME | 0.632 / 0.641 / 0.607 / 0.604 | 0.940 / 0.924 / 0.917 / 0.905 |
+| XGBoost | SHAP | 0.918 / 0.870 / 0.816 / 0.751 | 0.995 / 0.987 / 0.973 / 0.949 |
+| XGBoost | LIME | 0.550 / 0.534 / 0.525 / 0.487 | 0.834 / 0.813 / 0.781 / 0.735 |
+
+### Figure 6: Stability Curves Across Noise Scales (SHAP Solid vs. LIME Dashed)
+<img src="fig_noise%20-%20Copy.png" alt="Noise stability curves" width="100%">
+
+### 5.3 Catalogue Noise vs. LIME Random Seed (Table 6)
+
+| Model | Jaccard@5 (Noise `1×` / Seed) | Cosine (Noise `1×` / Seed) |
 | :--- | :---: | :---: |
-| Logistic Regression | 0.616 ± 0.016 | 0.282 ± 0.023 |
-| Random Forest | 0.889 ± 0.022 | 0.868 ± 0.051 |
-| **XGBoost** | **0.902 ± 0.019** | **0.897 ± 0.042** |
+| Logistic Regression | 0.814 / 0.660 | 0.972 / 0.867 |
+| Random Forest | 0.641 / 0.300 | 0.924 / 0.565 |
+| XGBoost | 0.534 / 0.318 | 0.813 / 0.352 |
 
-### 2. Robustness to Catalogue Noise vs. Seed Variance
+### Figure 7: LIME Stability Under Noise (`1×`, `4×`) vs. Seed Change
+<img src="fig_seed.png" alt="Seed vs noise bar chart" width="100%">
 
-| Noise / Seed Stability | Seed vs. Noise (LIME) |
-| :---: | :---: |
-| ![Noise stability](fig_noise%20-%20Copy.png) | ![Seed vs noise](fig_seed.png) |
-
-### 3. Class-Imbalance Ablation (XGBoost, 3-Fold Mean)
+### 5.4 Class-Imbalance Ablation (XGBoost, 3-Fold Mean, 40 Planets/Fold, `1×` Noise)
 
 | Condition | N train | F1-Macro | PR-AUC | SHAP J@5 | LIME J@5 | LIME cos |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -85,7 +139,22 @@ How robust and stable are SHAP and LIME explanations under varying levels of cla
 
 ---
 
-## Repository Structure
+## 6. Discussion & Practical Implications
+
+* **Why SHAP and LIME Diverge:** Exact tree and linear SHAP explainers are deterministic, so shifts reflect input/model sensitivity. LIME fits local surrogates on random samples, which is especially brittle on piecewise tree boundaries—meaning a single LIME run cannot distinguish real data noise from sampling luck.
+* **Vector Alignment vs. Top-5 Swaps:** High SHAP cosine similarity paired with declining `Jaccard@5` suggests correlated features (e.g., orbital period vs. semi-major axis) swap ranks locally without flipping the overall attribution vector.
+* **Actionable Guidance:** Prefer **SHAP** when explanations back scientific claims. If **LIME** is used, never rely on a single seed—report multi-seed agreement alongside the explanation.
+
+---
+
+## 7. Limitations & Future Work
+
+* **Limitations:** Rule-based habitability proxy (not astrobiological confirmation); incomplete published errors (e.g., ~70% missing eccentricity, ~51% missing mass); clipping at `ρ = 0.5`; smaller sample sizes in the imbalance ablation (`3` folds × `40` planets) without formal hypothesis tests; zero-inflated SHAP ties can inflate Spearman rank correlation.
+* **Future Work:** Feature-correlated noise injection, stabilized LIME variants/kernel tuning, cross-catalogue validation with expert labels, and neural/foundation-model benchmarks.
+
+---
+
+## 8. Repository Structure & Quick Start
 
 ```text
 exoplanet-xai-robustness/
@@ -100,37 +169,3 @@ exoplanet-xai-robustness/
 ├── fig_seed.png
 ├── image.png
 └── image-2 - Copy.png
-```
-
----
-
-## Quick Start
-
-```bash
-git clone [https://github.com/ahmedngar/exoplanet-xai-robustness.git](https://github.com/ahmedngar/exoplanet-xai-robustness.git)
-cd exoplanet-xai-robustness
-```
-
-1. Place the NASA Exoplanet Archive snapshot in your working directory (respecting archive terms).
-2. Open and run `NASA.ipynb` (in Jupyter or Google Colab) to reproduce Tables 3–7 and Figures 1–7.
-
----
-
-## Limitations & Practical Guidance
-
-* **Proxy Target:** Labels reflect a rule-based habitability proxy rather than confirmed astrobiological habitability.
-* **Single-Run LIME Caution:** Prefer **SHAP** when explanations back scientific claims; treat single-run LIME attributions cautiously and report multi-seed agreement when used.
-* **Metric Caveat:** Zero-inflated SHAP attributions can inflate Spearman rank correlation via ties, so prioritize `Jaccard@5` and cosine similarity.
-
----
-
-## Citation
-
-```bibtex
-@misc{alngeer2026xai_exoplanets,
-  author  = {Alngeer, Ahmed Abdalnasr and Morgan, Mahmoud R.},
-  title   = {Towards Trustworthy Scientific AI: Evaluating the Robustness of XAI Methods (SHAP \& LIME) on NASA Exoplanet Data},
-  year    = {2026},
-  note    = {Manuscript / Preprint}
-}
-```
